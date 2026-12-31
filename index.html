@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mapa</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="Mapa de La Palma con sus senderos, en plano y en 3D, que funciona sin cobertura.">
+<meta name="theme-color" content="#151b23">
+<meta name="color-scheme" content="dark">
+<meta name="format-detection" content="telephone=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mapa">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="iconos/mapa_192.png">
+<link rel="apple-touch-icon" href="iconos/mapa_180.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<canvas id="lienzo" aria-label="Mapa de La Palma"></canvas>
+
+<div id="arriba">
+  <form id="buscador" role="search" action="#">
+    <img src="iconos/buscar.png" alt="">
+    <input id="texto" type="search" placeholder="Buscar sendero o pueblo" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Buscar sendero o pueblo">
+    <button type="button" id="b_limpiar" aria-label="Borrar lo escrito" hidden><img src="iconos/cerrar.png" alt=""></button>
+  </form>
+  <button id="b_menu" class="boton" aria-label="Más opciones"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+</div>
+<ul id="resultados" hidden></ul>
+<div id="alerta" role="alert" hidden></div>
+
+<nav id="mandos">
+  <button id="b_foto" class="boton" aria-pressed="false"><img src="iconos/capa_ortofoto.png" alt=""><span>Foto</span></button>
+  <button id="b_donde" class="boton" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg><span>Dónde estoy</span></button>
+  <button id="b_3d" class="boton"><img src="iconos/tresd.png" alt=""><span>3D</span></button>
+  <button id="b_dron" class="boton" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="6.5" r="3"/><circle cx="18.5" cy="6.5" r="3"/><circle cx="5.5" cy="17.5" r="3"/><circle cx="18.5" cy="17.5" r="3"/><path d="M7.5 8.5 10 11M16.5 8.5 14 11M7.5 15.5 10 13M16.5 15.5 14 13"/><rect x="9.5" y="10" width="5" height="4" rx="1.2" fill="currentColor"/></svg><span>Dron</span></button>
+  <button id="b_capas" class="boton" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3 22 8.5 12 14 2 8.5ZM3.5 12.8 12 17.5l8.5-4.7M3.5 17 12 21.7 20.5 17"/></svg><span>Capas</span></button>
+</nav>
+<section id="capas" class="tarjeta" aria-label="Capas" hidden>
+  <header><h2>Capas</h2><button class="cerrar" aria-label="Cerrar las capas"><img src="iconos/cerrar.png" alt=""></button></header>
+  <div class="lista">
+    <label><input type="checkbox" value="GR"><i class="placa GR">GR</i>Gran Recorrido</label>
+    <label><input type="checkbox" value="PR"><i class="placa PR">PR</i>Pequeño Recorrido</label>
+    <label><input type="checkbox" value="SL"><i class="placa SL">SL</i>Sendero Local</label>
+    <label><input type="checkbox" value="carreteras"><img src="iconos/capa_carreteras.png" alt="">Carreteras</label>
+    <label><input type="checkbox" value="pistas"><img src="iconos/capa_pistas.png" alt="">Pistas</label>
+    <label><input type="checkbox" value="cimas"><img src="iconos/punto_cima.png" alt="">Cimas</label>
+  </div>
+</section>
+<div id="grafico" aria-label="Alturas del recorrido" hidden><canvas id="g_perfil"></canvas><div id="g_marca"><i></i></div></div>
+
+<section id="recorrer" class="tarjeta" aria-label="Recorrer el sendero" hidden>
+  <div class="fila">
+    <button id="b_marcha" class="boton"><img src="iconos/empezar.png" alt=""><span>Empezar</span></button>
+    <button id="b_parar" class="boton"><img src="iconos/parar.png" alt=""><span>Parar</span></button>
+    <button id="b_reves" class="boton" aria-pressed="false"><img src="iconos/dar_la_vuelta.png" alt=""><span>Al revés</span></button>
+    <button id="b_linea" class="boton" aria-pressed="true"><img src="iconos/ruta.png" alt=""><span>Línea</span></button>
+    <label>Velocidad<select id="r_vel"></select></label>
+  </div>
+  <input id="r_barra" type="range" min="0" max="1" value="0" aria-label="Por dónde va">
+  <div class="datos"><b id="r_km"></b><b id="r_alto"></b><b id="r_cuesta"></b></div>
+</section>
+
+<div id="abajo">
+  <div id="ayuda" hidden></div>
+  <section id="sitio" class="tarjeta" hidden>
+    <header><h2>Dónde estoy</h2><button class="cerrar" aria-label="Quitar mi posición"><img src="iconos/cerrar.png" alt=""></button></header>
+    <div id="sitio_texto"></div>
+  </section>
+  <section id="ficha" class="tarjeta" hidden>
+    <header><b id="placa"></b><h2 id="titulo"></h2><button class="cerrar" aria-label="Cerrar la ficha"><img src="iconos/cerrar.png" alt=""></button></header>
+    <div id="clase"></div>
+    <p id="cerrado" hidden></p>
+    <div id="numeros"></div>
+    <canvas id="perfil"></canvas>
+  </section>
+</div>
+
+<dialog id="menu">
+  <header><h2>Mapa</h2><button class="cerrar" aria-label="Cerrar"><img src="iconos/cerrar.png" alt=""></button></header>
+  <div class="cuerpo">
+    <section>
+      <button id="b_gpx" class="ancho"><img src="iconos/abrir_gpx.png" alt="">Abrir un GPX</button>
+      <p id="gpx_texto" class="nota" hidden></p>
+    </section>
+    <section>
+      <button id="b_guardar" class="ancho">Guardar en este aparato</button>
+      <progress id="p_guardar" max="1" value="0" hidden></progress>
+      <p id="t_guardar" class="nota"></p>
+    </section>
+    <section>
+      <button id="b_maxima" class="ancho">Añadir foto máxima</button>
+      <progress id="p_maxima" max="1" value="0" hidden></progress>
+      <p id="t_maxima" class="nota"></p>
+    </section>
+    <section>
+      <h3>Créditos y licencias</h3>
+      <div id="creditos"></div>
+    </section>
+  </div>
+</dialog>
+<div id="aviso" role="status" hidden></div>
+<input id="f_gpx" type="file" hidden>
+<input id="f_maxima" type="file" hidden>
+<script type="module" src="js/principal.js"></script>
+</body>
+</html>
